@@ -19,9 +19,15 @@ import { NotificationService } from 'src/app/notification/notification.service';
   styleUrls: ['./project-list.component.scss']
 })
 export class ProjectListComponent implements OnInit, AfterViewInit {
+
+  // Synthetic benchmark configuration
+  private readonly USE_SYNTHETIC_EXPORT_DATA = true;
+  private readonly TEST_DATA_SIZE = 200;
+
   isExporting = false;
   exportProgress = 0;
   exportStatus = 'Preparing export...';
+
   projectData!: any;
   dataSource = new MatTableDataSource<any>([]);
   searchControl = new FormControl('');
@@ -59,6 +65,60 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
     private notificationService: NotificationService
   ) {}
 
+  // Generate synthetic projects for performance benchmarking
+  private getExportProjects(): any[] {
+    if (!this.USE_SYNTHETIC_EXPORT_DATA) {
+      return this.dataSource.filteredData;
+    }
+
+    const statuses = [
+      'In Progress',
+      'Completed',
+      'Pending'
+    ];
+
+    const users = [
+      'Rahul Sharma',
+      'Amit Verma',
+      'Neha Patel',
+      'Priya Singh',
+      'Karan Mehta',
+      'Sneha Gupta',
+      'Vikram Joshi',
+      'Ananya Rao',
+      'Rohit Kumar',
+      'Pooja Shah'
+    ];
+
+    return Array.from(
+      { length: this.TEST_DATA_SIZE },
+      (_, index) => ({
+        id: index + 1,
+        name: `Test Project ${index + 1}`,
+        status: statuses[index % statuses.length],
+        startDate: '2026-01-01',
+        endDate: '2026-12-31',
+        assignedUsers: users[index % users.length],
+        description: `Synthetic project description for project ${index + 1}.`
+      })
+    );
+  }
+
+  // Log export performance
+  private logExportPerformance(
+    approach: string,
+    datasetSize: number,
+    startTime: number
+  ): void {
+    const executionTime = performance.now() - startTime;
+
+    console.log('========== EXPORT PERFORMANCE ==========');
+    console.log('Approach:', approach);
+    console.log('Dataset Size:', datasetSize, 'projects');
+    console.log('Execution Time:', executionTime.toFixed(2), 'ms');
+    console.log('=========================================');
+  }
+
   ngOnInit(): void {
     this.getProjectList();
   }
@@ -72,12 +132,14 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
   getProjectList(): void {
     this.projectService.getProjectListData().subscribe({
       next: (res: any) => {
-        const projects = (Array.isArray(res) ? res : []).map((element: any) => ({
-          ...element,
-          assignedUsers: Array.isArray(element.assignedUsers)
-            ? element.assignedUsers.map((x: any) => x.name).join(', ')
-            : element.assignedUsers || ''
-        }));
+        const projects = (Array.isArray(res) ? res : []).map(
+          (element: any) => ({
+            ...element,
+            assignedUsers: Array.isArray(element.assignedUsers)
+              ? element.assignedUsers.map((x: any) => x.name).join(', ')
+              : element.assignedUsers || ''
+          })
+        );
 
         this.dataSource.data = projects;
         this.filterEmpty = [...projects];
@@ -150,12 +212,10 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  // Export filtered projects to Excel
-
+  // Export projects to Excel using the main thread
   async exportToExcel(): Promise<void> {
+    const projects = this.getExportProjects();
     const startTime = performance.now();
-
-    const projects = this.dataSource.filteredData;
 
     if (!projects.length) {
       this.commonService.getSnackBar({
@@ -236,7 +296,7 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
         to: 'F1'
       };
 
-      // Current main-thread export has no genuine incremental progress.
+      // Main-thread export does not provide genuine incremental progress
       this.exportProgress = 50;
       this.exportStatus = 'Generating Excel file...';
 
@@ -258,10 +318,11 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
 
       window.URL.revokeObjectURL(url);
 
-      const endTime = performance.now();
-
-      console.log(
-        `Main-thread export completed in ${(endTime - startTime).toFixed(2)} ms`
+      // Log actual main-thread export time
+      this.logExportPerformance(
+        'Main Thread',
+        projects.length,
+        startTime
       );
 
     } catch (error) {
@@ -280,7 +341,6 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
       }, 1500);
     }
   }
-
 
   // Add project
   addProject(): void {
@@ -351,6 +411,12 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
             button: 'Close',
             duration: 2000
           };
+
+          this.notificationService.addNotification({
+            message: '1 project deleted',
+            button: 'Close',
+            duration: 2000
+          });
 
           this.notificationService.addNotification({
             message: '1 project deleted',
