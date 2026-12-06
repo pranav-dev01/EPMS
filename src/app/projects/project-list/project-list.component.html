@@ -1,37 +1,120 @@
+
 <mat-card class="project-list">
-    <h2>Projects</h2>
-    <div style="text-align: right; margin-bottom: 10px;">
-        <button mat-raised-button color="primary" (click)="addProject()">+ Add Project</button>
+  <h2>Projects</h2>
+
+  <div style="text-align: right; margin-bottom: 10px;">
+
+    <button
+      mat-raised-button
+      color="accent"
+      (click)="exportToExcel()"
+      [disabled]="isExporting">
+      <mat-icon>download</mat-icon>
+      Export to Excel
+    </button>
+
+    <button
+      mat-raised-button
+      color="primary"
+      (click)="addProject()">
+      + Add Project
+    </button>
+
+  </div>
+
+  <!-- Export Progress -->
+  <div class="export-progress" *ngIf="isExporting">
+
+    <div class="progress-header">
+      <span>{{ exportStatus }}</span>
+      <span>{{ exportProgress }}%</span>
     </div>
-    <app-filter-bar [statuses]="['In Progress', 'Completed','Pending' ,'All']" [showDate]="true"
-        (filtersChanged)="applyFilters($event)">
-    </app-filter-bar>
-    <div class="table-container">
-        <table mat-table [dataSource]="dataSource" matSort class="mat-elevation-z2">
-            <ng-container *ngFor="let column of displayedColumns;" [matColumnDef]="column">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header>{{columnLabel[column]}}</th>
-                <td mat-cell *matCellDef="let project">{{project[column]}}
-                    <span *ngIf="column=='actions'">
-                        <button mat-icon-button color="primary" (click)="editProject(project?.id)"
-                            matTooltip="Edit Project">
-                            <mat-icon>edit</mat-icon>
-                        </button>
-                        <button mat-icon-button color="warn" (click)="deleteProject(project?.id)"
-                            matTooltip="Delete Project">
-                            <mat-icon>delete</mat-icon>
-                        </button>
-                        <button mat-icon-button (click)="viewtasks(project?.id)" matTooltip="View Tasks">
-                            <mat-icon>assignment</mat-icon>
-                        </button>
-                    </span>
-                </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let project; columns: displayedColumns;" trackBy:trackByProjectId></tr>
-        </table>
-        <div class="pagination">
-            <mat-paginator [pageSize]="5" [length]="dataSource.data.length" [pageSizeOptions]="[5,10,20]"
-                showFirstLastButtons="true"></mat-paginator>
-        </div>
+
+    <mat-progress-bar
+      mode="determinate"
+      [value]="exportProgress"
+      color="primary">
+    </mat-progress-bar>
+
+  </div>
+
+  <app-filter-bar
+    [statuses]="['In Progress', 'Completed', 'Pending', 'All']"
+    [showDate]="true"
+    (filtersChanged)="applyFilters($event)">
+  </app-filter-bar>
+
+  <div class="table-container">
+
+    <table
+      mat-table
+      [dataSource]="dataSource"
+      matSort
+      class="mat-elevation-z2">
+
+      <ng-container
+        *ngFor="let column of displayedColumns"
+        [matColumnDef]="column">
+
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          {{ columnLabel[column] }}
+        </th>
+
+        <td mat-cell *matCellDef="let project">
+
+          <span *ngIf="column !== 'actions'">
+            {{ project[column] }}
+          </span>
+
+          <span *ngIf="column === 'actions'">
+
+            <button
+              mat-icon-button
+              color="primary"
+              (click)="editProject(project?.id)"
+              matTooltip="Edit Project">
+              <mat-icon>edit</mat-icon>
+            </button>
+
+            <button
+              mat-icon-button
+              color="warn"
+              (click)="deleteProject(project?.id)"
+              matTooltip="Delete Project">
+              <mat-icon>delete</mat-icon>
+            </button>
+
+            <button
+              mat-icon-button
+              (click)="viewtasks(project?.id)"
+              matTooltip="View Tasks">
+              <mat-icon>assignment</mat-icon>
+            </button>
+
+          </span>
+        </td>
+      </ng-container>
+
+      <tr
+        mat-header-row
+        *matHeaderRowDef="displayedColumns">
+      </tr>
+
+      <tr
+        mat-row
+        *matRowDef="let project; columns: displayedColumns; trackBy: trackByProjectId">
+      </tr>
+
+    </table>
+
+    <div class="pagination">
+      <mat-paginator
+        [pageSize]="5"
+        [length]="dataSource.data.length"
+        [pageSizeOptions]="[5, 10, 20]"
+        showFirstLastButtons>
+      </mat-paginator>
     </div>
+
+  </div>
 </mat-card>

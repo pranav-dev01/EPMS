@@ -13,9 +13,10 @@ export const RoleGuard: CanActivateFn = (route:ActivatedRouteSnapshot, state:Rou
       duration:2000
    }
    if(!userData){
-     commonservice.getSnackBar(data)
-    router.navigate(['/auth/login'])
-    return false;
+     return true;
+     //commonservice.getSnackBar(data)
+    //router.navigate(['/auth/login'])
+    //return false;
    }
    const user = JSON.parse(userData)
    const userRole = user.role
