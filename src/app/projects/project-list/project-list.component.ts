@@ -22,7 +22,14 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
 
   // Synthetic benchmark configuration
   private readonly USE_SYNTHETIC_EXPORT_DATA = true;
-  private readonly TEST_DATA_SIZE = 200;
+  private readonly TEST_DATA_SIZE = 50000;
+
+  private exportWorker: Worker | null =null;
+  public  workerCancelRequested =false;
+
+  isWorkerExporting =false;
+  workerExportProgress =0;
+  workerExportStatus = '';
 
   isExporting = false;
   exportProgress = 0;
@@ -341,6 +348,86 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
       }, 1500);
     }
   }
+
+  exportUsingWorker(): void {
+    if (this.isExporting || this.isWorkerExporting) return;
+
+    const projects = this.getExportProjects();
+
+    if(!projects.length) return;
+
+    this.workerCancelRequested =false;
+
+    const starttime = performance.now();
+
+    this.isWorkerExporting = true;
+    this.workerExportProgress = 0;
+    this.workerExportStatus = 'Starting export....';
+
+    this.exportWorker = new Worker (
+      new URL ('./excel-export.worker',import.meta.url)
+    )
+
+
+    this.exportWorker.onmessage =({data}) =>{
+
+      if(data.type === 'PROGRESS') {
+        if (!this.workerCancelRequested) {
+          this.workerExportProgress = data.progress;
+          this.workerExportStatus = data.status;
+        }
+      }
+      else {
+        if (data.type === 'SUCCESS' && !this.workerCancelRequested) {
+          const blob = new Blob([data.buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+
+          link.href = url;
+          link.download = data.filename;
+          link.click();
+
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          this.logExportPerformance(
+            'Web Worker',
+            projects.length,
+            starttime
+          )
+        } else if (data.type === 'ERROR') {
+          console.error(data.message);
+        }
+        this.finishWorkerExport();
+      }
+    }
+
+    this.exportWorker.onerror = () => this.finishWorkerExport();
+    this.exportWorker.postMessage({type:'EXPORT',projects});
+  }
+
+  cancelWorkerExport(): void {
+    if(!this.exportWorker || !this.workerCancelRequested) return;
+
+    this.workerCancelRequested = true;
+    this.workerExportStatus = 'Cancelling export...';
+
+    this.exportWorker.postMessage({type:'CANCEL'})
+  }
+
+  private finishWorkerExport(){
+    this.exportWorker?.terminate();
+    this.exportWorker =null;
+
+    this.isWorkerExporting =false;
+    this.workerExportProgress =0;
+    this.workerExportStatus ='';
+
+    this.workerCancelRequested =false;
+  }
+
 
   // Add project
   addProject(): void {

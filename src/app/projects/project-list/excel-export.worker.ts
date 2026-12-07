@@ -55,7 +55,7 @@ addEventListener(
         { header: 'Description', key: 'description', width: 40 }
       ];
 
-      const batchSize = 500;
+      const batchSize = 200;
       const totalProjects = projects.length;
 
       // Process projects in batches
