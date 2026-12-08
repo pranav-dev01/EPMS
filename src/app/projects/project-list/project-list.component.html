@@ -15,6 +15,25 @@
 
     <button
       mat-raised-button
+      color="warn"
+      (click)="exportUsingWorker()"
+      [disabled]="isExporting || isWorkerExporting">
+      <mat-icon>download</mat-icon>
+      Export to Excel using webworker
+    </button>
+
+    <button
+      mat-raised-button
+      color="accent"
+      *ngIf="isWorkerExporting"
+      (click)="cancelWorkerExport()"
+      [disabled]="workerExportStatus === 'Cancelled'">
+      <mat-icon>download</mat-icon>
+      cancel export
+    </button>
+
+    <button
+      mat-raised-button
       color="primary"
       (click)="addProject()">
       + Add Project
@@ -37,6 +56,22 @@
     </mat-progress-bar>
 
   </div>
+
+  <div class="export-progress" *ngIf="isExporting">
+
+    <div class="progress-header">
+      <span>{{ workerExportStatus }}</span>
+      <span>{{ workerExportProgress }}%</span>
+    </div>
+
+    <mat-progress-bar
+      mode="determinate"
+      [value]="workerExportProgress"
+      color="primary">
+    </mat-progress-bar>
+
+  </div>
+
 
   <app-filter-bar
     [statuses]="['In Progress', 'Completed', 'Pending', 'All']"
