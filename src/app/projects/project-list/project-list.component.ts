@@ -13,6 +13,7 @@ import { ConfirmDialogComponent } from 'src/app/shared/confirm-dialog/confirm-di
 import { CommonService } from 'src/app/core/common.service';
 import { NotificationService } from 'src/app/notification/notification.service';
 
+
 @Component({
   selector: 'app-projects',
   templateUrl: './project-list.component.html',
@@ -22,7 +23,14 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
 
   // Synthetic benchmark configuration
   private readonly USE_SYNTHETIC_EXPORT_DATA = true;
-  private readonly TEST_DATA_SIZE = 200;
+  private readonly TEST_DATA_SIZE = 5000;
+
+  private exportWorker : Worker | null = null;
+
+  isWokerExporting =false;
+  workerExportStatus ='';
+  workerExportProgres =0;
+  workerCancelRequeseted =false;
 
   isExporting = false;
   exportProgress = 0;
@@ -340,6 +348,92 @@ export class ProjectListComponent implements OnInit, AfterViewInit {
         this.exportProgress = 0;
       }, 1500);
     }
+  }
+
+  exportUsingWorker(){
+    if(this.isExporting || this.isWokerExporting ){
+      return;
+    }
+
+    const projects = this.getExportProjects();
+
+    if(!projects.length) return;
+
+    this.workerCancelRequeseted =false;
+    const startTime = performance.now();
+
+    this.isWokerExporting = true;
+    this.workerExportProgres =0;
+    this.workerExportStatus = 'Starting export...';
+
+    this.exportWorker = new Worker (
+      new URL('./excel-export.worker',import.meta.url)
+    );
+
+    this.exportWorker.onmessage = ({data}) =>{
+      if(data.type === 'PROGRESS'){
+        if(!this.workerCancelRequeseted){
+          this.workerExportProgres = data.progress;
+          this.workerExportStatus = data.status
+        }
+        return;
+      }
+
+      if(data.type ==='SUCCESS' && !this.workerCancelRequeseted){
+        const blob = new Blob([data.buffer], {
+          type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = 'EPMS_Projects_Export.xlsx';
+        link.click()
+
+        setTimeout(()=> URL.revokeObjectURL(url),1000);
+
+        this.logExportPerformance(
+          'Web Worker',
+          projects.length,
+          startTime
+        )
+      }
+
+      else if(data.type === 'CANCELED'){
+         console.log('worker export canceled');
+      }
+      this.finishWorkerExport();
+
+    }
+
+
+    this.exportWorker.postMessage({
+      type:'EXPORT',
+      projects
+    })
+  }
+
+  cancelWorkerExport(){
+    if(!this.isWokerExporting || !this.isExporting) return;
+
+    this.workerCancelRequeseted = true;
+    this.workerExportStatus = 'Cancelled';
+
+    this.exportWorker?.postMessage({
+      type:'CANCEL'
+    })
+
+  }
+
+  finishWorkerExport(){
+    this.exportWorker?.terminate();
+    this.exportWorker = null;
+
+    this.isWokerExporting =false;
+    this.workerCancelRequeseted =false;
+    this.workerExportStatus ='';
+    this.exportProgress =0;
   }
 
   // Add project
