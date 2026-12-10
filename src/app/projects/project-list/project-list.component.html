@@ -8,9 +8,29 @@
       mat-raised-button
       color="accent"
       (click)="exportToExcel()"
-      [disabled]="isExporting">
+      [disabled]="isExporting || isWorkerExporting">
       <mat-icon>download</mat-icon>
       Export to Excel
+    </button>
+
+    <button
+      mat-raised-button
+      color="primary"
+      (click)="exportUsingWorker()"
+      [disabled]="isExporting || isWorkerExporting">
+      <mat-icon>download</mat-icon>
+      Export using webworker
+    </button>
+
+
+    <button
+      mat-raised-button
+      color="warn"
+      *ngIf="isWorkerExporting"
+      (click)="cancelWorkerExport()"
+      [disabled]="!isWorkerExporting">
+      <mat-icon>cancel</mat-icon>
+      cancel
     </button>
 
     <button
@@ -34,6 +54,21 @@
       mode="determinate"
       [value]="exportProgress"
       color="primary">
+    </mat-progress-bar>
+
+  </div>
+
+  <div class="export-progress" *ngIf="isWorkerExporting">
+
+    <div class="progress-header">
+      <span>{{ workerExportStatus }}</span>
+      <span>{{ workerExportProgress }}%</span>
+    </div>
+
+    <mat-progress-bar
+      mode="determinate"
+      [value]="workerExportProgress"
+      color="accent">
     </mat-progress-bar>
 
   </div>
